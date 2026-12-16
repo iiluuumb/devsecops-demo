@@ -57,3 +57,12 @@ jobs:
           path: |
             bandit.json
             semgrep.json
+            
+  sca:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Trivy, failles des bibliotheques (mode audit)
+        run: docker run --rm -v "$PWD:/src" aquasec/trivy:0.57.1 fs --scanners vuln --severity HIGH,CRITICAL /src
