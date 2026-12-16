@@ -20,6 +20,7 @@ jobs:
       - name: Installer Gitleaks
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.18.4/gitleaks_8.18.4_linux_x64.tar.gz | tar -xz gitleaks
+          chmod +x gitleaks
 
       - name: Chercher les secrets (Gitleaks)
-        run: ./gitleaks detect --source . --verbose --redactgit add .
+        run: ./gitleaks detect --source . --verbose --redact
