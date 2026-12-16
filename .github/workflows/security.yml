@@ -24,3 +24,36 @@ jobs:
 
       - name: Chercher les secrets (Gitleaks)
         run: ./gitleaks detect --source . --verbose --redact
+
+  sast:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer Bandit et Semgrep
+        run: pip install bandit==1.7.9 semgrep==1.90.0
+
+      - name: Bandit (mode audit)
+        continue-on-error: true
+        run: |
+          bandit -r app -f json -o bandit.json || true
+          bandit -r app
+
+      - name: Semgrep (mode audit)
+        continue-on-error: true
+        run: semgrep scan --config p/python --metrics=off --json-output=semgrep.json app
+
+      - name: Garder les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-sast
+          path: |
+            bandit.json
+            semgrep.json
