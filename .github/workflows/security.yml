@@ -66,3 +66,15 @@ jobs:
 
       - name: Trivy, failles des bibliotheques (mode audit)
         run: docker run --rm -v "$PWD:/src" aquasec/trivy:0.57.1 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /src
+        
+  image-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        run: docker build -t devsecops-demo:scan .
+
+      - name: Trivy, scan de l'image (mode audit)
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed devsecops-demo:scan
