@@ -33,6 +33,17 @@ jobs:
           cosign verify "$IMAGE" \
             --certificate-identity-regexp "https://github.com/${{ github.repository }}/" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
+            
+      - name: Test negatif, une fausse identite doit etre refusee
+        run: |
+          if cosign verify "$IMAGE" \
+            --certificate-identity "https://github.com/pirate/faux-depot/.github/workflows/publish.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com; then
+            echo "ERREUR : une fausse identite a ete acceptee"
+            exit 1
+          else
+            echo "OK : la fausse identite est refusee"
+          fi
 
       - name: Deployer en staging (image signee)
         run: docker run -d --name staging -p 5000:5000 -e APP_HOST=0.0.0.0 --security-opt no-new-privileges:true --cap-drop ALL "$IMAGE"
