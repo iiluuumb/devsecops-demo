@@ -61,4 +61,3 @@ if __name__ == "__main__":
     init_db()
     host = os.environ.get("APP_HOST", "127.0.0.1")
     app.run(host=host, port=5000)
-    
