@@ -100,3 +100,12 @@ jobs:
         with:
           name: sbom
           path: sbom.cdx.json
+          
+  iac-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Checkov, scan du Dockerfile et des workflows (mode audit)
+        run: docker run --rm -v "$PWD:/src" bridgecrew/checkov:3.2.255 -d /src --framework dockerfile github_actions --compact --soft-fail
