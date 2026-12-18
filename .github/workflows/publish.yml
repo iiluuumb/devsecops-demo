@@ -36,7 +36,7 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ github.sha }}
 
       - name: Installer Cosign
-        uses: sigstore/cosign-installer@v3.7.0
+        uses: sigstore/cosign-installer@v4.1.4
 
       - name: Signer l'image (Cosign)
         run: cosign sign --yes ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
