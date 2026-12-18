@@ -78,3 +78,25 @@ jobs:
 
       - name: Trivy, scan de l'image (mode audit)
         run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed devsecops-demo:scan
+        
+  sbom:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Construire l'image Docker
+        run: docker build -t devsecops-demo:sbom .
+
+      - name: Syft, creer le SBOM (CycloneDX)
+        run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock anchore/syft:v1.14.0 devsecops-demo:sbom -o cyclonedx-json > sbom.cdx.json
+
+      - name: Afficher le contenu du SBOM
+        run: |
+          python3 -c "import json; d=json.load(open('sbom.cdx.json')); print(len(d['components']), 'composants'); [print('-', c['name'], c.get('version', '')) for c in d['components'][:15]]"
+
+      - name: Garder le SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
