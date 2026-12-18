@@ -1,0 +1,44 @@
+name: DAST
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  zap-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Demarrer l'application (staging)
+        run: docker compose up -d --build
+
+      - name: Attendre que l'application reponde
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:5000/health && break
+            sleep 2
+          done
+
+      - name: Preparer le dossier du rapport
+        run: |
+          mkdir zap-out
+          chmod 777 zap-out
+
+      - name: ZAP, attaque de l'application (mode audit)
+        run: docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.15.0 zap-baseline.py -t http://localhost:5000 -r zap-report.html -I
+
+      - name: Garder le rapport ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-zap
+          path: zap-out/zap-report.html
+
+      - name: Arreter l'application
+        if: always()
+        run: docker compose down
