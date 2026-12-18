@@ -45,8 +45,20 @@ jobs:
             echo "OK : la fausse identite est refusee"
           fi
 
-      - name: Deployer en staging (image signee)
-        run: docker run -d --name staging -p 5000:5000 -e APP_HOST=0.0.0.0 --security-opt no-new-privileges:true --cap-drop ALL "$IMAGE"
+      - name: Installer Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Telecharger l'image signee
+        run: docker pull "$IMAGE"
+
+      - name: Deployer en staging avec Terraform
+        working-directory: terraform
+        run: |
+          terraform init
+          terraform apply -auto-approve -var "image=$IMAGE"
 
       - name: Attendre que l'application reponde
         run: |
