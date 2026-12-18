@@ -39,15 +39,13 @@ jobs:
       - name: Installer Bandit et Semgrep
         run: pip install bandit==1.7.9
 
-      - name: Bandit (mode audit)
-        continue-on-error: true
+      - name: Bandit (bloquant si gravite haute)
         run: |
-          bandit -r app -f json -o bandit.json || true
-          bandit -r app
+          bandit -r app -f json -o bandit.json --exit-zero
+          bandit -r app --severity-level high
 
-      - name: Semgrep (mode audit)
-        continue-on-error: true
-        run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.90.0 semgrep scan --config p/python --metrics=off --json-output=semgrep.json app
+      - name: Semgrep (bloquant si erreur)
+        run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.90.0 semgrep scan --config p/python --metrics=off --severity ERROR --error --json-output=semgrep.json app
 
       - name: Garder les rapports
         if: always()
