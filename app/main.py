@@ -1,7 +1,8 @@
-import hashlib
+import os
 import sqlite3
 
 from flask import Flask, jsonify, request
+from werkzeug.security import generate_password_hash
 
 app = Flask(__name__)
 DB = "demo.db"
@@ -18,10 +19,21 @@ def init_db():
         "(id INTEGER PRIMARY KEY, name TEXT, password TEXT)"
     )
     db.execute("DELETE FROM users")
-    pwd = hashlib.md5(b"admin123").hexdigest()  # FAILLE VOLONTAIRE : MD5
+    secret = os.environ.get("ADMIN_PASSWORD", "change-me")
+    pwd = generate_password_hash(secret)
     db.execute("INSERT INTO users (name, password) VALUES (?, ?)", ("admin", pwd))
     db.commit()
     db.close()
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers["Content-Security-Policy"] = "default-src 'none'"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=()"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Server"] = "webserver"
+    return response
 
 
 @app.route("/")
@@ -38,14 +50,14 @@ def health():
 def user():
     name = request.args.get("name", "")
     db = get_db()
-    # FAILLE VOLONTAIRE : injection SQL (concatenation)
-    query = "SELECT id, name FROM users WHERE name = '" + name + "'"
-    rows = db.execute(query).fetchall()
+    rows = db.execute(
+        "SELECT id, name FROM users WHERE name = ?", (name,)
+    ).fetchall()
     db.close()
     return jsonify(users=[{"id": r[0], "name": r[1]} for r in rows])
 
 
 if __name__ == "__main__":
     init_db()
-    # FAILLE VOLONTAIRE : debug actif et ecoute sur toutes les interfaces
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    host = os.environ.get("APP_HOST", "127.0.0.1")
+    app.run(host=host, port=5000)
