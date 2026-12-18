@@ -19,7 +19,7 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository }}:${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Recuperer le code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           
