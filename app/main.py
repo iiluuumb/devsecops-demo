@@ -57,11 +57,6 @@ def user():
     return jsonify(users=[{"id": r[0], "name": r[1]} for r in rows])
 
 
-def vieux_hash(mot_de_passe):
-    import hashlib
-    return hashlib.md5(mot_de_passe.encode()).hexdigest()
-
-
 if __name__ == "__main__":
     init_db()
     host = os.environ.get("APP_HOST", "127.0.0.1")
